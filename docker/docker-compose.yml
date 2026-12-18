@@ -61,9 +61,17 @@ services:
       # - ./nginx/nginx.conf:/etc/nginx/nginx.conf
       - ./service_conf.yaml.template:/ragflow/conf/service_conf.yaml.template
       - ./entrypoint.sh:/ragflow/entrypoint.sh
-      # Volumes for code modifications
-      - ../api:/ragflow/api 
-      - ../rag:/ragflow/rag
+      # Volumes for code modifications.
+      # Mount single files, not ../rag: the image keeps the DeepDOC models in /ragflow/rag/res/deepdoc.
+      - ../rag/utils/es_conn.py:/ragflow/rag/utils/es_conn.py
+      # Patched web UI, built with `npm run build` in web/. It is git-ignored, so copy it to the server separately.
+      # create_host_path: false makes startup fail with an error if the folder is missing, instead of serving an empty UI.
+      - type: bind
+        source: ../web/dist
+        target: /ragflow/web/dist
+        read_only: true
+        bind:
+          create_host_path: false
     env_file: .env
     networks:
       - ragflow
